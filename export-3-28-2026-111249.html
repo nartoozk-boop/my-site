@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, inital-scale=1.0" />
+<title></title>
+<style type="text/css">
+/* ===========================
+   VARIABLES & RESET
+=========================== */
+:root {
+  --bg: #080b14;
+  --surface: rgba(255, 255, 255, 0.05);
+  --surface-hover: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.2);
+  --text: #f0f4ff;
+  --text-muted: rgba(240, 244, 255, 0.55);
+  --accent: #00e5ff;
+  --accent2: #bf5af2;
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --transition: 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ===========================
+   BASE
+=========================== */
+body {
+  font-family: 'Cairo', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  direction: rtl;
+}
+
+/* ===========================
+   CANVAS BACKGROUND
+=========================== */
+#bg-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ===========================
+   CONTAINER
+=========================== */
+.container {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px 60px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ===========================
+   HEADER
+=========================== */
+.header {
+  text-align: center;
+  margin-bottom: 40px;
+  position: relative;
+}
+
+.header-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 500px;
+  height: 200px;
+  background: radial-gradient(ellipse, rgba(0, 229, 255, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.title {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, #00e5ff 0%, #bf5af2 50%, #00e5ff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: shimmer 4s linear infinite;
+  margin-bottom: 12px;
+  line-height: 1.2;
+}
+
+@keyframes shimmer {
+  0%   { background-position: 0% center; }
+  100% { background-position: 200% center; }
+}
+
+.subtitle {
+  font-size: 1.1rem;
+  color: var(--accent);
+  margin-bottom: 8px;
+  opacity: 0;
+  animation: fadeUp 0.6s ease 0.3s forwards;
+}
+
+.description {
+  font-size: 1rem;
+  color: var(--text-muted);
+  opacity: 0;
+  animation: fadeUp 0.6s ease 0.5s forwards;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ===========================
+   AI BAR
+=========================== */
+.ai-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 50px;
+  padding: 10px 16px;
+  margin-bottom: 16px;
+  backdrop-filter: blur(12px);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.ai-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12);
+}
+
+.ai-icon {
+  color: var(--accent);
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+#ai-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: 'Cairo', sans-serif;
+  font-size: 0.95rem;
+  direction: rtl;
+}
+
+#ai-input::placeholder { color: var(--text-muted); }
+
+#ai-send {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #fff;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  transition: transform 0.2s, opacity 0.2s;
+}
+
+#ai-send:hover  { transform: scale(1.1); }
+#ai-send:active { transform: scale(0.95); }
+#ai-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.ai-response {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  color: var(--text);
+  backdrop-filter: blur(12px);
+  animation: fadeUp 0.4s ease;
+}
+
+.ai-response.hidden { display: none; }
+
+.ai-thinking {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+.ai-thinking span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: bounce 1s ease infinite;
+}
+
+.ai-thinking span:nth-child(2) { animation-delay: 0.15s; }
+.ai-thinking span:nth-child(3) { animation-delay: 0.30s; }
+
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+  40%           { transform: scale(1.2); opacity: 1; }
+}
+
+/* ===========================
+   LINKS GRID
+=========================== */
+.links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 50px;
+}
+
+/* ===========================
+   BUTTONS
+=========================== */
+.btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 20px;
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  font-family: 'Cairo', sans-serif;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #fff;
+  border: none;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  min-height: 120px;
+  width: 100%;
+  transition: transform var(--transition), box-shadow 0.3s;
+  opacity: 0;
+  animation: cardIn 0.5s ease forwards;
+}
+
+/* Staggered entrance */
+.links-grid > *:nth-child(1)  { animation-delay: 0.05s; }
+.links-grid > *:nth-child(2)  { animation-delay: 0.10s; }
+.links-grid > *:nth-child(3)  { animation-delay: 0.15s; }
+.links-grid > *:nth-child(4)  { animation-delay: 0.20s; }
+.links-grid > *:nth-child(5)  { animation-delay: 0.25s; }
+.links-grid > *:nth-child(6)  { animation-delay: 0.30s; }
+.links-grid > *:nth-child(7)  { animation-delay: 0.35s; }
+.links-grid > *:nth-child(8)  { animation-delay: 0.40s; }
+.links-grid > *:nth-child(9)  { animation-delay: 0.45s; }
+.links-grid > *:nth-child(10) { animation-delay: 0.50s; }
+.links-grid > *:nth-child(11) { animation-delay: 0.55s; }
+.links-grid > *:nth-child(12) { animation-delay: 0.60s; }
+.links-grid > *:nth-child(13) { animation-delay: 0.65s; }
+.links-grid > *:nth-child(14) { animation-delay: 0.70s; }
+.links-grid > *:nth-child(15) { animation-delay: 0.75s; }
+.links-grid > *:nth-child(16) { animation-delay: 0.80s; }
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(24px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Shine sweep */
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 30%, rgba(255,255,255,0.18) 50%, transparent 70%);
+  transform: translateX(-100%);
+  transition: transform 0.5s ease;
+}
+
+.btn:hover::before { transform: translateX(100%); }
+
+.btn:hover {
+  transform: translateY(-8px) scale(1.03);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
+}
+
+.btn i              { font-size: 2.2rem; transition: transform 0.3s; }
+.btn:hover i        { transform: scale(1.15) rotate(-5deg); }
+.btn span           { font-size: 1rem; }
+.btn .arrow         { font-size: 0.65rem !important; margin-top: 4px; opacity: 0.7; transition: transform 0.3s !important; }
+
+/* ── Button colours ── */
+.btn.instagram { background: linear-gradient(135deg, #833ab4, #fd1d1d, #fcb045); }
+.btn.tiktok    { background: linear-gradient(135deg, #010101, #161823); border: 1px solid #25f4ee44; }
+.btn.youtube   { background: linear-gradient(135deg, #c4302b, #ff0000); }
+.btn.facebook  { background: linear-gradient(135deg, #1877f2, #0d5ab5); }
+.btn.live-tv   { background: linear-gradient(135deg, #e05f1d, #f5a623); }
+.btn.anime     { background: linear-gradient(135deg, #0052d4, #4364f7, #6fb1fc); }
+.btn.manga     { background: linear-gradient(135deg, #c67c1a, #e8a838); }
+.btn.study     { background: linear-gradient(135deg, #11998e, #38ef7d); }
+.btn.music     { background: linear-gradient(135deg, #1db954, #191414); }
+.btn.movies    { background: linear-gradient(135deg, #6a11cb, #9b59b6); }
+.btn.poki      { background: linear-gradient(135deg, #0072ff, #00c6ff); }
+.btn.extra     { background: linear-gradient(135deg, #134e5e, #71b280); }
+.btn.quran     {
+  background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: #f1c40f;
+}
+/* قسم الذكاء الاصطناعي */
+.btn.ai-tools  {
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  color: #00e5ff;
+}
+
+/* ===========================
+   DROPDOWN
+=========================== */
+.dropdown { position: relative; }
+
+.dropdown-content {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  background: #0d1117;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-md);
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: max-height 0.35s ease, opacity 0.25s ease, visibility 0.25s ease;
+  z-index: 100;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.2) transparent;
+}
+
+.dropdown-content::-webkit-scrollbar       { width: 4px; }
+.dropdown-content::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+
+.dropdown.open .dropdown-content {
+  max-height: 340px;
+  opacity: 1;
+  visibility: visible;
+}
+
+.dropdown.open .btn .arrow { transform: rotate(180deg); }
+
+.dropdown-content a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  padding: 13px 18px;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-family: 'Cairo', sans-serif;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.2s, padding-right 0.2s;
+}
+
+.dropdown-content a:last-child  { border-bottom: none; }
+.dropdown-content a:hover       { background: var(--surface-hover); padding-right: 26px; }
+.dropdown-content a i           { font-size: 0.85rem; opacity: 0.7; width: 16px; }
+
+/* ===========================
+   TOOLTIP
+=========================== */
+.tooltip {
+  position: fixed;
+  background: rgba(8, 11, 20, 0.95);
+  border: 1px solid var(--border-hover);
+  color: var(--text);
+  padding: 8px 16px;
+  border-radius: 50px;
+  font-size: 0.82rem;
+  font-family: 'Cairo', sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 9999;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+}
+
+.tooltip.show { opacity: 1; transform: translateY(-4px); }
+
+/* ===========================
+   RIPPLE
+=========================== */
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+  transform: scale(0);
+  animation: rippleAnim 0.55s linear;
+  pointer-events: none;
+}
+
+@keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+
+/* ===========================
+   FOOTER
+=========================== */
+.footer {
+  margin-top: auto;
+  padding-top: 30px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ===========================
+   RESPONSIVE
+=========================== */
+@media (max-width: 768px) {
+  .container { padding: 28px 14px 50px; }
+
+  .links-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px;
+  }
+
+  .btn { padding: 22px 14px; min-height: 100px; }
+  .btn i { font-size: 1.8rem; }
+  .title { font-size: 1.9rem; }
+
+  .dropdown-content {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    top: auto;
+    bottom: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    max-height: 0;
+  }
+
+  .dropdown.open .dropdown-content { max-height: 320px; }
+}
+
+@media (max-width: 400px) {
+  .links-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌐 بوابتي الشخصية - محمد مادارا</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+  <div class="container">
+
+    <header class="header">
+      <div class="header-glow"></div>
+      <h1 class="title">🌐 بوابتي الشخصية</h1>
+      <p class="subtitle">✨ من صنع محمد مادارا ✨</p>
+      <p class="description">اختر المنصة أو الألعاب المفضلة لديك</p>
+    </header>
+
+    <!-- AI Bar -->
+    <div class="ai-bar">
+      <div class="ai-icon"><i class="fas fa-robot"></i></div>
+      <input type="text" id="ai-input" placeholder="اسألني أي شيء... مثل: رشّح لي أنمي أو فيلم 🤖" />
+      <button id="ai-send" aria-label="إرسال السؤال"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+    </div>
+    <div id="ai-response" class="ai-response hidden"></div>
+
+    <main class="links-grid">
+
+      <!-- ══════════════════════════════
+           سوشيال ميديا
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn instagram" data-tooltip="إنستغرام وبدائله">
+          <i class="fab fa-instagram"></i>
+          <span>Instagram</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://www.instagram.com/" target="_blank"><i class="fab fa-instagram"></i> الموقع الرسمي</a>
+          <a href="https://dumpor.com/" target="_blank"><i class="fas fa-eye"></i> Dumpor</a>
+          <a href="https://imginn.com/" target="_blank"><i class="fas fa-images"></i> Imginn</a>
+          <a href="https://picuki.com/" target="_blank"><i class="fas fa-camera"></i> Picuki</a>
+          <a href="https://www.pixwox.com/" target="_blank"><i class="fas fa-search"></i> Pixwox</a>
+          <a href="https://storiesig.info/" target="_blank"><i class="fas fa-play-circle"></i> StoriesIG</a>
+          <a href="https://insta-stories-viewer.com/" target="_blank"><i class="fas fa-circle-notch"></i> Stories Viewer</a>
+          <a href="https://www.inflact.com/downloader/instagram/" target="_blank"><i class="fas fa-download"></i> Inflact (تحميل)</a>
+        </div>
+      </div>
+
+      <div class="dropdown">
+        <button class="btn tiktok" data-tooltip="تيك توك وبدائله">
+          <i class="fab fa-tiktok"></i>
+          <span>TikTok</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://www.tiktok.com/" target="_blank"><i class="fab fa-tiktok"></i> الموقع الرسمي</a>
+          <a href="https://urlebird.com/" target="_blank"><i class="fas fa-eye"></i> UrleBird</a>
+          <a href="https://www.tikwm.com/" target="_blank"><i class="fas fa-download"></i> TikWM (تحميل)</a>
+          <a href="https://ttsave.app/ar" target="_blank"><i class="fas fa-save"></i> TTSave</a>
+          <a href="https://ssstik.io/ar" target="_blank"><i class="fas fa-arrow-down"></i> SSSTik</a>
+          <a href="https://www.musicallydown.com/" target="_blank"><i class="fas fa-music"></i> MusicallyDown</a>
+          <a href="https://snaptik.app/ar" target="_blank"><i class="fas fa-bolt"></i> SnapTik</a>
+        </div>
+      </div>
+
+      <div class="dropdown">
+        <button class="btn youtube" data-tooltip="يوتيوب وبدائله">
+          <i class="fab fa-youtube"></i>
+          <span>YouTube</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://www.youtube.com/" target="_blank"><i class="fab fa-youtube"></i> الموقع الرسمي</a>
+          <a href="https://inv.nadeko.net/" target="_blank"><i class="fas fa-shield-alt"></i> Invidious (بدون إعلانات)</a>
+          <a href="https://yewtu.be/" target="_blank"><i class="fas fa-leaf"></i> Yewtu.be</a>
+          <a href="https://piped.video/" target="_blank"><i class="fas fa-water"></i> Piped.video</a>
+          <a href="https://www.y2mate.com/ar" target="_blank"><i class="fas fa-download"></i> Y2Mate (تحميل)</a>
+          <a href="https://yt1s.io/ar" target="_blank"><i class="fas fa-arrow-down"></i> YT1S (تحميل)</a>
+          <a href="https://cobalt.tools/" target="_blank"><i class="fas fa-gem"></i> Cobalt (تحميل)</a>
+          <a href="https://yt-dlp.org/" target="_blank"><i class="fas fa-terminal"></i> YT-DLP</a>
+        </div>
+      </div>
+
+      <div class="dropdown">
+        <button class="btn facebook" data-tooltip="فيسبوك وبدائله">
+          <i class="fab fa-facebook-f"></i>
+          <span>Facebook</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://www.facebook.com/" target="_blank"><i class="fab fa-facebook"></i> الموقع الرسمي</a>
+          <a href="https://m.facebook.com/" target="_blank"><i class="fas fa-mobile-alt"></i> النسخة المحمول</a>
+          <a href="https://fbdown.net/" target="_blank"><i class="fas fa-download"></i> FBDown (تحميل)</a>
+          <a href="https://getfvid.com/" target="_blank"><i class="fas fa-video"></i> GetFVid</a>
+          <a href="https://savefrom.net/" target="_blank"><i class="fas fa-save"></i> SaveFrom</a>
+          <a href="https://fdown.net/" target="_blank"><i class="fas fa-arrow-circle-down"></i> FDown</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           ذكاء اصطناعي (جديد)
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn ai-tools" data-tooltip="أفضل مواقع الذكاء الاصطناعي">
+          <i class="fas fa-robot"></i>
+          <span>ذكاء اصطناعي</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://chat.openai.com/" target="_blank"><i class="fas fa-comment-dots"></i> ChatGPT</a>
+          <a href="https://claude.ai/" target="_blank"><i class="fas fa-brain"></i> Claude (Anthropic)</a>
+          <a href="https://gemini.google.com/" target="_blank"><i class="fas fa-google"></i> Google Gemini</a>
+          <a href="https://copilot.microsoft.com/" target="_blank"><i class="fab fa-microsoft"></i> Microsoft Copilot</a>
+          <a href="https://www.perplexity.ai/" target="_blank"><i class="fas fa-search-plus"></i> Perplexity AI</a>
+          <a href="https://grok.x.ai/" target="_blank"><i class="fas fa-bolt"></i> Grok (X)</a>
+          <a href="https://www.meta.ai/" target="_blank"><i class="fab fa-facebook"></i> Meta AI</a>
+          <a href="https://huggingface.co/chat/" target="_blank"><i class="fas fa-smile"></i> HuggingChat</a>
+          <a href="https://www.deepseek.com/" target="_blank"><i class="fas fa-water"></i> DeepSeek</a>
+          <a href="https://character.ai/" target="_blank"><i class="fas fa-user-astronaut"></i> Character.AI</a>
+          <a href="https://www.bing.com/images/create" target="_blank"><i class="fas fa-image"></i> Bing Image Creator</a>
+          <a href="https://leonardo.ai/" target="_blank"><i class="fas fa-paint-brush"></i> Leonardo AI (صور)</a>
+          <a href="https://elevenlabs.io/" target="_blank"><i class="fas fa-microphone"></i> ElevenLabs (صوت)</a>
+          <a href="https://suno.com/" target="_blank"><i class="fas fa-music"></i> Suno (موسيقى)</a>
+          <a href="https://www.pika.art/" target="_blank"><i class="fas fa-video"></i> Pika (فيديو)</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           أنمي
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn anime" data-tooltip="جميع مواقع مشاهدة الأنمي مجاناً">
+          <i class="fas fa-dragon"></i>
+          <span>أنمي — مشاهدة</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://animelek.me/" target="_blank"><i class="fas fa-play"></i> أنمي ليك</a>
+          <a href="https://witanime.cyou/" target="_blank"><i class="fas fa-star"></i> وِت أنمي</a>
+          <a href="https://anime4up.cam/" target="_blank"><i class="fas fa-fire"></i> أنمي 4 يو</a>
+          <a href="https://wb.animeluxe.org/" target="_blank"><i class="fas fa-gem"></i> أنمي لوكس</a>
+          <a href="https://animerco.org/" target="_blank"><i class="fas fa-crown"></i> أنمي رِكو</a>
+          <a href="https://animeblkom.net/" target="_blank"><i class="fas fa-heart"></i> أنمي بلكوم</a>
+          <a href="https://www.shahrukh.live/" target="_blank"><i class="fas fa-tv"></i> شاهد أنمي</a>
+          <a href="https://www.anime4you.one/" target="_blank"><i class="fas fa-circle"></i> أنمي فور يو</a>
+          <a href="https://hianime.to/" target="_blank"><i class="fas fa-bolt"></i> HiAnime</a>
+          <a href="https://aniwatch.to/" target="_blank"><i class="fas fa-eye"></i> AniWatch</a>
+          <a href="https://gogoanime.hu/" target="_blank"><i class="fas fa-globe"></i> GoGoAnime</a>
+          <a href="https://www.animepahe.ru/" target="_blank"><i class="fas fa-compress"></i> AnimePahe</a>
+          <a href="https://9anime.to/" target="_blank"><i class="fas fa-hashtag"></i> 9Anime</a>
+          <a href="https://zoro.to/" target="_blank"><i class="fas fa-cross"></i> Zoro.to</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           مانجا / مانهوا
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn manga" data-tooltip="جميع مواقع المانجا والمانهوا العربية">
+          <i class="fas fa-book-open"></i>
+          <span>مانجا / مانهوا</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://mangatuk.com/" target="_blank"><i class="fas fa-book"></i> مانجاتك</a>
+          <a href="https://manga-ly.com/" target="_blank"><i class="fas fa-fire"></i> مانجا لي</a>
+          <a href="https://manhwaarab.com/" target="_blank"><i class="fas fa-language"></i> مانهوا عرب</a>
+          <a href="https://readmanga.live/" target="_blank"><i class="fas fa-eye"></i> ريد مانجا</a>
+          <a href="https://manga-ak.com/" target="_blank"><i class="fas fa-star"></i> أك مانجا</a>
+          <a href="https://manja4u.com/" target="_blank"><i class="fas fa-heart"></i> مانجا 4U</a>
+          <a href="https://gmanga.org/" target="_blank"><i class="fas fa-globe"></i> جي مانجا</a>
+          <a href="https://www.mangaae.com/" target="_blank"><i class="fas fa-flag"></i> مانجا عربي</a>
+          <a href="https://ar.manganelo.com/" target="_blank"><i class="fas fa-scroll"></i> مانجا نيلو</a>
+          <a href="https://www.webtoon.xyz/ar/" target="_blank"><i class="fas fa-mobile-alt"></i> ويب تون عربي</a>
+          <a href="https://mangasee123.com/" target="_blank"><i class="fas fa-search"></i> MangaSee</a>
+          <a href="https://mangakakalot.com/" target="_blank"><i class="fas fa-leaf"></i> MangaKakalot</a>
+          <a href="https://www.mangago.me/" target="_blank"><i class="fas fa-walking"></i> MangaGo</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           تلفزيون مباشر
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn live-tv" data-tooltip="جميع القنوات التلفزيونية مباشر">
+          <i class="fas fa-tv"></i>
+          <span>تلفزيون مباشر</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://live.mthrfk.com/" target="_blank"><i class="fas fa-satellite"></i> جميع القنوات</a>
+          <a href="https://yalla-live-tv.com/" target="_blank"><i class="fas fa-globe"></i> يلا لايف</a>
+          <a href="https://ssc.eltal7.com/" target="_blank"><i class="fas fa-futbol"></i> SSC رياضة</a>
+          <a href="https://ssc-1.com/" target="_blank"><i class="fas fa-broadcast-tower"></i> SSC مباشر</a>
+          <a href="https://www.onlive.site/" target="_blank"><i class="fas fa-signal"></i> OnLive</a>
+          <a href="https://arabseed.live/" target="_blank"><i class="fas fa-seedling"></i> عرب سيد لايف</a>
+          <a href="https://tvhalanow.com/" target="_blank"><i class="fas fa-circle"></i> TV هلأ</a>
+          <a href="https://cimaclub.gold/tv/" target="_blank"><i class="fas fa-film"></i> سيما كلوب TV</a>
+          <a href="https://www.shahid.net/live" target="_blank"><i class="fas fa-play-circle"></i> شاهد لايف</a>
+          <a href="https://www.mbc.net/ar/mbc1/live" target="_blank"><i class="fas fa-tv"></i> MBC1</a>
+          <a href="https://watch.mbc.net/live/mbc-masr" target="_blank"><i class="fas fa-flag"></i> MBC مصر</a>
+          <a href="https://www.alarabiya.net/live" target="_blank"><i class="fas fa-newspaper"></i> العربية</a>
+          <a href="https://www.aljazeera.net/live" target="_blank"><i class="fas fa-satellite-dish"></i> الجزيرة</a>
+          <a href="https://www.rotana.net/rotanaTV" target="_blank"><i class="fas fa-star"></i> روتانا</a>
+          <a href="https://www.filimo.com/l/live" target="_blank"><i class="fas fa-broadcast-tower"></i> فيليمو لايف</a>
+          <a href="https://www.liveonlinetv247.com/" target="_blank"><i class="fas fa-globe"></i> Live Online TV</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           القرآن الكريم
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn quran" data-tooltip="جميع مواقع القرآن الكريم">
+          <i class="fas fa-mosque"></i>
+          <span>القرآن الكريم</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://quran.com/ar" target="_blank"><i class="fas fa-star-and-crescent"></i> Quran.com</a>
+          <a href="https://ourquraan.com/" target="_blank"><i class="fas fa-heart"></i> قرآننا</a>
+          <a href="https://surahquran.com/" target="_blank"><i class="fas fa-book"></i> سورة القرآن</a>
+          <a href="https://www.mp3quran.net/ar/" target="_blank"><i class="fas fa-headphones"></i> MP3 القرآن</a>
+          <a href="https://www.quranflash.com/" target="_blank"><i class="fas fa-scroll"></i> قرآن فلاش</a>
+          <a href="https://www.islamway.net/quran" target="_blank"><i class="fas fa-road"></i> طريق الإسلام</a>
+          <a href="https://quranexplorer.com/" target="_blank"><i class="fas fa-compass"></i> Quran Explorer</a>
+          <a href="https://www.quranwbw.com/" target="_blank"><i class="fas fa-language"></i> كلمة بكلمة</a>
+          <a href="https://www.everyayah.com/" target="_blank"><i class="fas fa-music"></i> كل آية</a>
+          <a href="https://alquran.cloud/ar" target="_blank"><i class="fas fa-cloud"></i> القرآن كلاود</a>
+          <a href="https://www.nouralhuda.com/" target="_blank"><i class="fas fa-moon"></i> نور الهدى</a>
+          <a href="https://www.quran-online.net/" target="_blank"><i class="fas fa-wifi"></i> قرآن أونلاين</a>
+          <a href="https://www.holy-quran.net/" target="_blank"><i class="fas fa-star"></i> القرآن المقدس</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           دراسة
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn study" data-tooltip="منصات دراسية ثانوي مصر">
+          <i class="fas fa-graduation-cap"></i>
+          <span>ثانوي مصر</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://bassthalk.com/" target="_blank"><i class="fas fa-crown"></i> بسطنهالك</a>
+          <a href="https://khaled-sakr.com/" target="_blank"><i class="fas fa-star"></i> خالد صقر</a>
+          <a href="https://ahmed-elgohary.com/" target="_blank"><i class="fas fa-rocket"></i> أحمد الجهري</a>
+          <a href="https://elzero.org/" target="_blank"><i class="fas fa-laptop-code"></i> أكاديمية الزيرو</a>
+          <a href="https://www.natega-exam.net/" target="_blank"><i class="fas fa-clipboard-check"></i> ناجح أونلاين</a>
+          <a href="https://www.thanwya.com/" target="_blank"><i class="fas fa-school"></i> الثانوية</a>
+          <a href="https://www.egyptianeducation.com/" target="_blank"><i class="fas fa-university"></i> التعليم المصري</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           موسيقى وأغاني (محدّث)
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn music" data-tooltip="مواقع الموسيقى والأغاني">
+          <i class="fas fa-headphones-alt"></i>
+          <span>موسيقى / أغاني</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://open.spotify.com/intl-ar" target="_blank"><i class="fab fa-spotify"></i> Spotify</a>
+          <a href="https://music.youtube.com/" target="_blank"><i class="fab fa-youtube"></i> YouTube Music</a>
+          <a href="https://www.anghami.com/" target="_blank"><i class="fas fa-music"></i> أنغامي</a>
+          <a href="https://www.deezer.com/ar/" target="_blank"><i class="fas fa-record-vinyl"></i> Deezer</a>
+          <a href="https://music.apple.com/" target="_blank"><i class="fab fa-apple"></i> Apple Music</a>
+          <a href="https://soundcloud.com/" target="_blank"><i class="fab fa-soundcloud"></i> SoundCloud</a>
+          <a href="https://www.shazam.com/" target="_blank"><i class="fas fa-search"></i> Shazam</a>
+          <a href="https://www.last.fm/" target="_blank"><i class="fab fa-lastfm"></i> Last.fm</a>
+          <a href="https://www.audiomack.com/" target="_blank"><i class="fas fa-headphones"></i> Audiomack</a>
+          <a href="https://www.lyrics.com/" target="_blank"><i class="fas fa-align-left"></i> كلمات الأغاني</a>
+          <a href="https://genius.com/" target="_blank"><i class="fas fa-microphone-alt"></i> Genius Lyrics</a>
+          <a href="https://mp3beet.com/" target="_blank"><i class="fas fa-download"></i> MP3 Beet (تحميل)</a>
+          <a href="https://mp3juice.tw/" target="_blank"><i class="fas fa-arrow-down"></i> MP3 Juice (تحميل)</a>
+          <a href="https://www.mp3quran.net/ar/" target="_blank"><i class="fas fa-star-and-crescent"></i> أناشيد إسلامية</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           أفلام / مسلسلات
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn movies" data-tooltip="أفلام ومسلسلات">
+          <i class="fas fa-film"></i>
+          <span>أفلام / مسلسلات</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://tv8.egydead.live/" target="_blank"><i class="fas fa-play"></i> إيجي ديد</a>
+          <a href="https://cimaclub.gold/" target="_blank"><i class="fas fa-star"></i> سيما كلوب</a>
+          <a href="https://arabseed.live/" target="_blank"><i class="fas fa-seedling"></i> عرب سيد</a>
+          <a href="https://www.shahid.net/" target="_blank"><i class="fas fa-eye"></i> شاهد</a>
+          <a href="https://faselhd.ac/" target="_blank"><i class="fas fa-film"></i> فاصل HD</a>
+          <a href="https://myvid.to/" target="_blank"><i class="fas fa-video"></i> MyVid</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           ألعاب متصفح
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn poki" data-tooltip="ألعاب مباشرة في المتصفح">
+          <i class="fas fa-gamepad"></i>
+          <span>ألعاب متصفح</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://poki.com/ar" target="_blank"><i class="fas fa-star"></i> بوكي</a>
+          <a href="https://www.crazygames.com/ar/" target="_blank"><i class="fas fa-rocket"></i> Crazy Games</a>
+          <a href="https://playhop.com/ar" target="_blank"><i class="fas fa-home"></i> PlayHop</a>
+          <a href="https://www.ttt4.com/" target="_blank"><i class="fas fa-trophy"></i> ألعاب ماهر</a>
+          <a href="https://eg.sgames.org/" target="_blank"><i class="fas fa-globe"></i> Sgames</a>
+          <a href="https://www.miniclip.com/ar/" target="_blank"><i class="fas fa-gamepad"></i> Miniclip</a>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════
+           تحميل ألعاب PC
+      ══════════════════════════════ -->
+
+      <div class="dropdown">
+        <button class="btn extra" data-tooltip="تحميل ألعاب PC">
+          <i class="fas fa-download"></i>
+          <span>تحميل ألعاب</span>
+          <i class="fas fa-chevron-down arrow"></i>
+        </button>
+        <div class="dropdown-content">
+          <a href="https://fitgirl-repacks.site/" target="_blank"><i class="fas fa-compact-disc"></i> FitGirl</a>
+          <a href="https://steamrip.com/" target="_blank"><i class="fab fa-steam"></i> SteamRip</a>
+          <a href="https://www.wifi4games.com/pc_games" target="_blank"><i class="fas fa-wifi"></i> Wifi4Games</a>
+          <a href="https://www.directforgames.com/" target="_blank"><i class="fas fa-bolt"></i> Direct Games</a>
+          <a href="https://igg-games.com/" target="_blank"><i class="fas fa-cube"></i> IGG Games</a>
+        </div>
+      </div>
+
+    </main>
+
+    <footer class="footer">
+      <p>© 2025 بوابتي الشخصية — جميع الحقوق محفوظة لـ محمد مادارا</p>
+    </footer>
+
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+  <script src="script.js"></script>
+</body>
+</html>
+<script type="text/javascript">
+(function() {
+/* ===========================
+   CANVAS BACKGROUND
+=========================== */
+(function initCanvas() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx    = canvas.getContext('2d');
+  const particles = [];
+  const COUNT = 65;
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  class Particle {
+    constructor() { this.reset(true); }
+
+    reset(randomY = false) {
+      this.x     = Math.random() * canvas.width;
+      this.y     = randomY ? Math.random() * canvas.height : canvas.height + 10;
+      this.r     = Math.random() * 1.8 + 0.4;
+      this.speed = Math.random() * 0.4 + 0.15;
+      this.alpha = Math.random() * 0.5 + 0.15;
+      this.drift = (Math.random() - 0.5) * 0.3;
+      this.hue   = Math.random() > 0.5 ? 195 : 280;
+    }
+
+    update() {
+      this.y -= this.speed;
+      this.x += this.drift;
+      if (this.y < -10) this.reset();
+    }
+
+    draw() {
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      ctx.fillStyle = `hsla(${this.hue}, 100%, 70%, ${this.alpha})`;
+      ctx.fill();
+    }
+  }
+
+  for (let i = 0; i < COUNT; i++) particles.push(new Particle());
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animate);
+  }
+
+  resize();
+  animate();
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resize, 150);
+  });
+})();
+
+
+/* ===========================
+   DROPDOWNS
+=========================== */
+(function initDropdowns() {
+  const dropdowns = document.querySelectorAll('.dropdown');
+
+  function closeAll(except) {
+    dropdowns.forEach(d => { if (d !== except) d.classList.remove('open'); });
+  }
+
+  dropdowns.forEach(dropdown => {
+    const btn = dropdown.querySelector('.btn');
+
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const wasOpen = dropdown.classList.contains('open');
+      closeAll(dropdown);
+      dropdown.classList.toggle('open', !wasOpen);
+    });
+
+    dropdown.querySelectorAll('.dropdown-content a').forEach(link => {
+      link.addEventListener('click', () => dropdown.classList.remove('open'));
+    });
+  });
+
+  document.addEventListener('click', () => closeAll(null));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(null); });
+})();
+
+
+/* ===========================
+   TOOLTIP
+=========================== */
+(function initTooltip() {
+  const tooltip = document.getElementById('tooltip');
+  const btns    = document.querySelectorAll('.btn[data-tooltip]');
+
+  function position(e) {
+    let x = e.clientX + 14;
+    let y = e.clientY - 40;
+    const w = tooltip.offsetWidth;
+    if (x + w > window.innerWidth - 10) x = e.clientX - w - 14;
+    if (y < 8) y = e.clientY + 20;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top  = y + 'px';
+  }
+
+  btns.forEach(btn => {
+    btn.addEventListener('mouseenter', e => {
+      tooltip.textContent = btn.dataset.tooltip;
+      tooltip.classList.add('show');
+      position(e);
+    });
+    btn.addEventListener('mousemove',  position);
+    btn.addEventListener('mouseleave', () => tooltip.classList.remove('show'));
+  });
+})();
+
+
+/* ===========================
+   RIPPLE
+=========================== */
+(function initRipple() {
+  document.querySelectorAll('.btn').forEach(btn => {
+    btn.addEventListener('click', function (e) {
+      const ripple = document.createElement('span');
+      const rect   = this.getBoundingClientRect();
+      const size   = Math.max(rect.width, rect.height);
+      ripple.classList.add('ripple');
+      ripple.style.width  = size + 'px';
+      ripple.style.height = size + 'px';
+      ripple.style.left   = (e.clientX - rect.left  - size / 2) + 'px';
+      ripple.style.top    = (e.clientY - rect.top   - size / 2) + 'px';
+      this.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    });
+  });
+})();
+
+
+/* ===========================
+   AI ASSISTANT
+=========================== */
+(function initAI() {
+  const input   = document.getElementById('ai-input');
+  const sendBtn = document.getElementById('ai-send');
+  const resBox  = document.getElementById('ai-response');
+
+  const SYSTEM = `أنت مساعد ذكي مدمج في بوابة شخصية عربية تحتوي على: إنستغرام وبدائله، تيك توك وبدائله، يوتيوب وبدائله، فيسبوك وبدائله، أنمي (مشاهدة مجانية)، مانجا ومانهوا عربي، تلفزيون مباشر، القرآن الكريم، دراسة ثانوي مصر، موسيقى وأغاني، أفلام ومسلسلات، ألعاب متصفح، تحميل ألعاب PC، مواقع ذكاء اصطناعي.
+مهمتك: أجب بإيجاز ومفيد. إذا سُئلت عن توصية (أنمي، فيلم، لعبة، مانجا، أغنية...) قدّم 2-3 اقتراحات مختصرة مع سبب.
+تحدث دائماً بالعربية. كن ودوداً وعصرياً. لا تكتب أكثر من 6 أسطر.`;
+
+  async function ask(query) {
+    sendBtn.disabled = true;
+    resBox.classList.remove('hidden');
+    resBox.innerHTML = '<div class="ai-thinking"><span></span><span></span><span></span><span style="margin-right:8px;color:var(--text-muted);font-size:.85rem;">جاري التفكير...</span></div>';
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          system: SYSTEM,
+          messages: [{ role: 'user', content: query }]
+        })
+      });
+
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+
+      const data = await res.json();
+      const text = data.content?.map(b => b.text || '').join('') || 'لم أتمكن من الحصول على إجابة.';
+
+      const label = document.createElement('span');
+      label.style.cssText = 'color:var(--accent);font-size:.85rem;';
+      label.textContent = '🤖 المساعد';
+
+      const br = document.createElement('br');
+
+      resBox.innerHTML = '';
+      resBox.appendChild(label);
+      resBox.appendChild(br);
+
+      text.split('\n').forEach(line => {
+        const p = document.createElement('p');
+        p.style.margin = '2px 0';
+        p.textContent = line;
+        resBox.appendChild(p);
+      });
+
+    } catch (err) {
+      resBox.textContent = '⚠️ حدث خطأ في الاتصال. تأكد من الإنترنت وحاول مرة أخرى.';
+    } finally {
+      sendBtn.disabled = false;
+    }
+  }
+
+  sendBtn.addEventListener('click', () => {
+    const q = input.value.trim();
+    if (!q) return;
+    ask(q);
+    input.value = '';
+  });
+
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') sendBtn.click(); });
+})();
+})();
+</script>
+</body>
+</html>
